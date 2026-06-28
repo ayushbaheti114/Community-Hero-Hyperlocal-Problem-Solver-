@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Community Hero — Hyperlocal Problem Solver</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">📍</div>
+    <div>
+      <div class="brand-name">Community Hero</div>
+      <div class="brand-tag">Hyperlocal Problem Solver</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="bell-btn">🔔<span class="bell-dot"></span></button>
+    <button class="report-btn" id="openReportModalBtn">+ Report issue</button>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="hero-inner">
+    <span class="hero-eyebrow">✨ AI-powered civic reporting</span>
+    <h1>See a problem on your street?<br><em>Report it in 30 seconds.</em></h1>
+    <p class="lead">
+      Snap a photo, let AI categorize it, your neighbours verify it, and the right
+      department gets notified — with full transparency from report to resolution.
+    </p>
+    <div class="hero-cta-row">
+      <button class="report-btn lg" id="openReportModalBtn2">📷 Report an issue</button>
+      <button class="btn-ghost light" id="goToDashboardBtn">📊 View city impact</button>
+    </div>
+    <div class="hero-stats" id="heroStats">
+      <div class="hstat"><span class="hstat-num">—</span><span class="hstat-label">Active reports</span></div>
+      <div class="hstat"><span class="hstat-num">—</span><span class="hstat-label">Resolved</span></div>
+      <div class="hstat"><span class="hstat-num">89</span><span class="hstat-label">Verified citizens</span></div>
+      <div class="hstat"><span class="hstat-num">4.2d</span><span class="hstat-label">Avg. response</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TABS ============ -->
+<nav class="tabbar">
+  <button class="tab-btn active" data-tab="feed">🔥 Live feed</button>
+  <button class="tab-btn" data-tab="map">📍 Map view</button>
+  <button class="tab-btn" data-tab="dashboard">📊 Impact dashboard</button>
+</nav>
+
+<main class="main-wrap">
+
+  <!-- ===== FEED TAB ===== -->
+  <section class="tab-panel active" id="tab-feed">
+    <div class="feed-layout">
+      <div class="feed-col">
+        <div class="feed-toolbar">
+          <div class="search-box">
+            🔎 <input type="text" id="searchInput" placeholder="Search by issue or area…" />
+          </div>
+          <button class="filter-chip active" data-filter="all">All</button>
+          {% for key, c in categories.items() %}
+          <button class="filter-chip" data-filter="{{ key }}">{{ c.label }}</button>
+          {% endfor %}
+        </div>
+        <div id="issueList" class="issue-list">
+          <!-- filled by JS -->
+        </div>
+      </div>
+      <div class="side-col">
+        <div class="panel">
+          <div class="panel-head">📍 Nearby issues</div>
+          <div class="map-shell" id="miniMap"></div>
+        </div>
+        <div class="lb-card" id="leaderboardCard">
+          <div class="lb-head">🏆 Top Community Heroes</div>
+          <div id="leaderboardList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MAP TAB ===== -->
+  <section class="tab-panel" id="tab-map">
+    <div class="panel">
+      <div class="panel-head">📍 All reports, mapped live</div>
+      <div class="map-shell" id="fullMap"></div>
+    </div>
+  </section>
+
+  <!-- ===== DASHBOARD TAB ===== -->
+  <section class="tab-panel" id="tab-dashboard">
+    <div class="dash-grid" id="dashGrid">
+      <!-- filled by JS -->
+    </div>
+    <div class="lb-card" id="leaderboardCard2" style="margin-top:18px;">
+      <div class="lb-head">🏆 Top Community Heroes</div>
+      <div id="leaderboardList2"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ REPORT MODAL ============ -->
+<div class="modal-backdrop" id="reportModalBackdrop">
+  <div class="modal" id="reportModal">
+    <div class="modal-head">
+      <span class="eyebrow">New report</span>
+      <button class="icon-btn" id="closeReportModalBtn">✕</button>
+    </div>
+
+    <div class="modal-steps">
+      <div class="mstep active" data-step="1"><span class="mstep-num">1</span>Capture</div>
+      <div class="mstep" data-step="2"><span class="mstep-num">2</span>Detect</div>
+      <div class="mstep" data-step="3"><span class="mstep-num">3</span>Confirm</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="modal-body step-body" data-step="1">
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-icon">📷</div>
+        <p id="uploadZoneText">Tap to capture or upload a photo</p>
+        <span class="upload-hint">GPS + timestamp auto-attached from device</span>
+      </div>
+      <label class="field-label">Short title</label>
+      <input class="text-input" id="titleInput" placeholder="e.g. Large pothole blocking lane" />
+      <button class="btn-primary full" id="step1ContinueBtn" disabled>Continue →</button>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="modal-body step-body" data-step="2" style="display:none;">
+      <div class="ai-box">
+        <div class="ai-box-head">✨ AI Vision Categorizer</div>
+        <div id="aiBoxContent">
+          <button class="btn-ghost-sm" id="runAiBtn">⚡ Analyze uploaded photo</button>
+        </div>
+      </div>
+      <p class="modal-note">The model suggests a category from the photo. You can override it before submitting.</p>
+      <div class="cat-grid" id="catGrid">
+        {% for key, c in categories.items() %}
+        <button class="cat-chip" data-cat="{{ key }}"
+                style="--c:{{ c.color }};--bg:{{ c.bg }}">{{ c.label }}</button>
+        {% endfor %}
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" data-back="1">Back</button>
+        <button class="btn-primary" id="step2ContinueBtn" disabled>Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="modal-body step-body" data-step="3" style="display:none;">
+      <div class="confirm-card">
+        <div class="confirm-row">📍 Model Town, Sector 4 (auto-detected)</div>
+        <div class="confirm-row" id="confirmCat">—</div>
+        <div class="confirm-row">⏱ Reported just now</div>
+      </div>
+      <p class="modal-note">Your report goes live instantly. Nearby citizens will be notified to verify it.</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" data-back="2">Back</button>
+        <button class="btn-primary" id="submitReportBtn">Submit report ✓</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ISSUE DETAIL MODAL ============ -->
+<div class="modal-backdrop" id="detailModalBackdrop">
+  <div class="modal detail-modal" id="detailModal">
+    <div class="modal-head">
+      <span class="eyebrow" id="detailIssueId">—</span>
+      <button class="icon-btn" id="closeDetailModalBtn">✕</button>
+    </div>
+    <div class="detail-photo" id="detailPhoto">🛣️</div>
+    <div class="modal-body">
+      <h3 class="detail-title" id="detailTitle">—</h3>
+      <div class="issue-meta">
+        <span id="detailArea">📍 —</span>
+        <span id="detailReporter">👥 —</span>
+      </div>
+      <p class="detail-desc" id="detailDesc">—</p>
+      <div class="timeline" id="detailTimeline"></div>
+      <div class="detail-actions">
+        <button class="confirm-btn lg" id="detailConfirmBtn">👍 Confirm this is real</button>
+        <button class="btn-ghost">💬 Comment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Pass server-rendered config to the front-end JS
+  window.CATEGORIES = {{ categories | tojson }};
+  window.STATUS_FLOW = {{ status_flow | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
